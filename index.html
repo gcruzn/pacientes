@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0D1117">
+<title>Gestión de Pacientes</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0D1117; --surface: #161B22; --surface-alt: #1C2333; --border: #30363D;
+  --accent: #58A6FF; --accent-soft: rgba(88,166,255,0.12);
+  --green: #3FB950; --green-soft: rgba(63,185,80,0.12);
+  --orange: #D29922; --orange-soft: rgba(210,153,34,0.12);
+  --red: #F85149; --red-soft: rgba(248,81,73,0.12);
+  --purple: #BC8CFF; --purple-soft: rgba(188,140,255,0.12);
+  --text: #E6EDF3; --text-sec: #8B949E; --text-dim: #484F58;
+  --whatsapp: #25D366;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
+
+.app { max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+
+.header { padding: 14px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; z-index: 10; }
+.header h1 { font-size: 18px; font-weight: 600; flex: 1; }
+
+.content { flex: 1; padding: 16px 20px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+.bottom-nav { display: flex; background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0; padding: 4px 0 max(8px, env(safe-area-inset-bottom)); }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 4px 4px; cursor: pointer; border: none; background: none; color: var(--text-dim); font-size: 10px; font-family: inherit; gap: 3px; transition: color 0.2s; }
+.nav-item.active { color: var(--accent); }
+.nav-item svg { width: 22px; height: 22px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.badge { display: inline-flex; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.badge-green { background: var(--green-soft); color: var(--green); }
+.badge-red { background: var(--red-soft); color: var(--red); }
+.badge-orange { background: var(--orange-soft); color: var(--orange); }
+.badge-purple { background: var(--purple-soft); color: var(--purple); }
+.badge-dim { background: var(--surface-alt); color: var(--text-dim); }
+.badge-accent { background: var(--accent-soft); color: var(--accent); }
+
+.input-group { margin-bottom: 16px; }
+.input-group label { display: block; font-size: 13px; color: var(--text-sec); margin-bottom: 6px; font-weight: 500; }
+.input-group input, .input-group select, .input-group textarea {
+  width: 100%; padding: 12px 14px; background: var(--surface-alt); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text); font-size: 15px; font-family: inherit; outline: none; transition: border-color 0.2s;
+}
+.input-group textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
+.input-group input:focus, .input-group select:focus, .input-group textarea:focus { border-color: var(--accent); }
+.input-group input::placeholder, .input-group textarea::placeholder { color: var(--text-dim); }
+.input-group select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238B949E' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+.input-group select option { background: var(--surface); color: var(--text); }
+
+.btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s; }
+.btn:active { transform: scale(0.97); opacity: 0.9; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-whatsapp { background: var(--whatsapp); color: #fff; }
+.btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid rgba(248,81,73,0.3); }
+.btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn-sm { padding: 8px 16px; font-size: 13px; width: auto; border-radius: 8px; }
+.btn-purple { background: var(--purple-soft); color: var(--purple); border: 1px solid rgba(188,140,255,0.3); }
+
+.stat-row { display: flex; gap: 12px; margin-bottom: 16px; }
+.stat-box { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+.stat-val { font-size: 20px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+.stat-lbl { font-size: 11px; color: var(--text-sec); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-header { text-align: center; font-size: 11px; color: var(--text-dim); padding: 8px 0; font-weight: 600; }
+.cal-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; font-size: 14px; cursor: pointer; position: relative; border: none; background: none; color: var(--text); transition: background 0.15s; }
+.cal-day:active { background: var(--surface-alt); }
+.cal-day.today { border: 1.5px solid var(--accent); }
+.cal-day.selected { background: var(--accent); color: #fff; }
+.cal-day.other { color: var(--text-dim); }
+.cal-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--green); position: absolute; bottom: 4px; }
+.cal-day.selected .cal-dot { background: #fff; }
+
+.session-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--surface-alt); border-radius: 10px; margin-bottom: 8px; cursor: pointer; transition: transform 0.1s; }
+.session-item:active { transform: scale(0.985); }
+.session-time { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--accent); min-width: 50px; }
+.session-name { font-size: 14px; font-weight: 500; }
+.session-detail { font-size: 12px; color: var(--text-sec); }
+
+.patient-row { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; cursor: pointer; transition: transform 0.1s; }
+.patient-row:active { transform: scale(0.985); }
+.avatar { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
+
+.billing-amount { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 600; }
+
+.period-sel { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 20px; }
+.period-sel button { background: none; border: none; color: var(--text-sec); cursor: pointer; padding: 8px; display: flex; }
+.period-sel span { font-size: 15px; font-weight: 600; min-width: 160px; text-align: center; }
+
+.sec-title { font-size: 12px; font-weight: 600; color: var(--text-sec); text-transform: uppercase; letter-spacing: 0.8px; margin: 20px 0 12px; }
+
+.empty { text-align: center; padding: 48px 20px; }
+.empty-icon { width: 64px; height: 64px; border-radius: 20px; background: var(--accent-soft); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+.empty h3 { font-size: 16px; margin-bottom: 8px; }
+.empty p { color: var(--text-sec); font-size: 14px; }
+
+.fab { position: absolute; top: 10px; right: 16px; width: 42px; height: 42px; border-radius: 12px; background: var(--accent); border: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 24px rgba(88,166,255,0.4); z-index: 11; }
+.fab:active { transform: scale(0.9); }
+.fab svg { width: 20px; height: 20px; }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; display: flex; align-items: flex-end; justify-content: center; backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal { background: var(--surface); border-radius: 20px 20px 0 0; width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto; padding: 24px 20px max(20px, env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 0.3s ease; }
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-handle { width: 36px; height: 4px; background: var(--text-dim); border-radius: 2px; margin: 0 auto 20px; }
+.modal h2 { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-80px); background: var(--green); color: #fff; padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 500; z-index: 200; transition: transform 0.3s ease; pointer-events: none; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+.msg-preview { background: var(--surface-alt); border-radius: 10px; padding: 14px; margin: 12px 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: var(--text-sec); border-left: 3px solid var(--whatsapp); }
+
+.del-btn { background: none; border: none; color: var(--red); cursor: pointer; padding: 6px; flex-shrink: 0; }
+.del-btn svg { width: 16px; height: 16px; }
+.action-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.highlight-card { border-color: rgba(37,211,102,0.3); background: rgba(37,211,102,0.04); }
+.wa-icon { width: 16px; height: 16px; fill: white; flex-shrink: 0; }
+.hidden { display: none !important; }
+
+.autosave-badge { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); transition: color 0.3s; }
+.autosave-badge.saving { color: var(--orange); }
+.autosave-badge.saved { color: var(--green); }
+.autosave-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim); transition: background 0.3s; }
+.autosave-badge.saving .autosave-dot { background: var(--orange); animation: pulse-dot 1s infinite; }
+.autosave-badge.saved .autosave-dot { background: var(--green); }
+@keyframes pulse-dot { 0%,100%{ opacity:1; } 50%{ opacity:0.3; } }
+
+.data-mgmt-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.data-mgmt-card .sec-title { margin-top: 0; }
+.data-mgmt-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.btn-export { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(88,166,255,0.3); }
+.btn-import { background: var(--green-soft); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+.file-input-hidden { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.last-save-info { font-size: 11px; color: var(--text-dim); text-align: center; margin-top: 8px; }
+
+.status-opt { display: flex; align-items: center; justify-content: center; padding: 10px 8px; border-radius: 10px; background: var(--surface-alt); border: 1.5px solid var(--border); cursor: pointer; font-size: 12px; font-weight: 500; color: var(--text-sec); transition: all 0.15s; text-align: center; }
+.status-opt:active { transform: scale(0.95); }
+.status-opt.active-green { border-color: var(--green); color: var(--green); background: var(--green-soft); }
+.status-opt.active-red { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+.status-opt.active-orange { border-color: var(--orange); color: var(--orange); background: var(--orange-soft); }
+.status-opt.active-purple { border-color: var(--purple); color: var(--purple); background: var(--purple-soft); }
+.status-opt.active-accent { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+.billable-toggle { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--surface-alt); margin-top: 12px; cursor: pointer; }
+.billable-toggle .toggle-track { width: 40px; height: 22px; border-radius: 11px; background: var(--border); position: relative; transition: background 0.2s; flex-shrink: 0; }
+.billable-toggle.on .toggle-track { background: var(--green); }
+.billable-toggle .toggle-knob { width: 18px; height: 18px; border-radius: 50%; background: #fff; position: absolute; top: 2px; left: 2px; transition: left 0.2s; }
+.billable-toggle.on .toggle-knob { left: 20px; }
+
+.reminder-sent { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--green); }
+
+/* Multi-select sessions */
+.session-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; cursor: pointer; }
+.session-check.checked { background: var(--red); border-color: var(--red); }
+.multi-del-bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--red-soft); border: 1px solid rgba(248,81,73,0.3); border-radius: 10px; margin-bottom: 12px; }
+
+/* Auto-reminder alert */
+.auto-reminder-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 150; display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+.auto-reminder-overlay.open { opacity: 1; pointer-events: auto; }
+.auto-reminder-card { background: var(--surface); border: 1.5px solid rgba(37,211,102,0.4); border-radius: 20px; padding: 28px 22px 22px; width: 100%; max-width: 380px; transform: scale(0.9); transition: transform 0.3s ease; }
+.auto-reminder-overlay.open .auto-reminder-card { transform: scale(1); }
+.auto-reminder-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.auto-reminder-icon { width: 48px; height: 48px; border-radius: 14px; background: rgba(37,211,102,0.12); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.auto-reminder-list { max-height: 200px; overflow-y: auto; margin: 12px 0 16px; }
+.auto-reminder-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface-alt); border-radius: 10px; margin-bottom: 6px; font-size: 14px; }
+.auto-reminder-item .session-time { min-width: 45px; }
+
+/* T&C multi-select */
+.tyc-patient-row { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--surface-alt); border-radius: 10px; margin-bottom: 6px; cursor: pointer; transition: all 0.15s; border: 1.5px solid transparent; }
+.tyc-patient-row:active { transform: scale(0.98); }
+.tyc-patient-row.selected { border-color: var(--whatsapp); background: rgba(37,211,102,0.06); }
+.tyc-check { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+.tyc-patient-row.selected .tyc-check { background: var(--whatsapp); border-color: var(--whatsapp); }
+.tyc-select-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+.tyc-select-bar button { flex: 1; padding: 6px; font-size: 12px; font-weight: 500; }
+
+/* File reconnect alert */
+.reconnect-bar { background: var(--orange-soft); border: 1.5px solid rgba(210,153,34,0.4); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: transform 0.1s; }
+.reconnect-bar:active { transform: scale(0.98); }
+.reconnect-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(210,153,34,0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.reconnect-bar .pulse-ring { animation: pulse-ring 2s infinite; }
+@keyframes pulse-ring { 0% { opacity:1; } 50% { opacity:0.5; } 100% { opacity:1; } }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <div class="header">
+    <h1 id="headerTitle">Pacientes</h1>
+    <div class="autosave-badge" id="autosaveBadge">
+      <div class="autosave-dot"></div>
+      <span id="autosaveText">Guardado</span>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+  <button class="fab hidden" id="fab" onclick="onFab()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+  <div class="bottom-nav" id="bottomNav"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Auto-reminder alert -->
+<div class="auto-reminder-overlay" id="autoReminderOverlay" onclick="dismissAutoReminder()">
+  <div class="auto-reminder-card" onclick="event.stopPropagation()">
+    <div id="autoReminderContent"></div>
+  </div>
+</div>
+
+<input type="file" id="importFileInput" class="file-input-hidden" accept=".json" onchange="handleImportFile(event)">
+
+<script>
+// ═══════════════ DATA ═══════════════
+const KEYS = { patients: 'gp_patients', sessions: 'gp_sessions', config: 'gp_config' };
+function load(key, fb) { try { const d = localStorage.getItem(key); return d ? JSON.parse(d) : fb; } catch { return fb; } }
+function save(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch(e) { console.error(e); } }
+
+const DEFAULT_TYC = `¡Hola! 😊 Antes de comenzar, quiero compartirte algunas cositas importantes para que todo funcione de la mejor manera:\n\n📅 Si necesitas cancelar o cambiar tu hora, solo avísame con al menos 24 horas de anticipación por este mismo chat. ¡Sin problema!\n\n💛 ¿Por qué es importante avisar a tiempo? Cuando agendo tu hora, reservo ese espacio solo para ti y preparo tu sesión con anticipación. Si no puedes asistir y no me avisas con al menos 24 hrs, lamentablemente la sesión se cobra igual, ya que ese tiempo no puede ser reasignado a otro paciente.\n\n⏰ Sobre la puntualidad: Si llegas con más de 15 minutitos de retraso, puede que no alcancemos a hacer la sesión completa. Pasados los 15 min, se considerará como inasistencia.\n\n🆘 Emergencias: Entiendo que pueden pasar imprevistos de verdad (urgencias médicas, accidentes, etc.). En esos casos conversamos y lo resolvemos juntas/os.\n\n🤝Al confirmar tu hora, me das tu OK con estas condiciones. ¡Muchas gracias por entender y por cuidar este espacio que es para ti! 💪🩵`;
+
+const DEFAULT_BILLING_MSG = `¡Hola {nombre}! 😊\n\nEspero que estés muy bien 💛 Te comparto el resumen de tus sesiones del mes de *{mes}*:\n\n📋 *Detalle del mes:*\n✨ Sesiones realizadas: *{cantidad}*\n💲 Valor por sesión: *{valor_sesion}*\n\n💰 *Total a pagar: {total}*\n\n{datos_banco}\n\n¡Muchas gracias por confiar en este espacio! Cualquier duda me escribes por aquí 🤗💪🩵`;
+
+const DEFAULT_REMINDER_MSG = `¡Hola {nombre}! 😊\n\n📅 Te recuerdo con cariño que mañana *{fecha_larga}* tienes sesión agendada.\n\n⏰ Hora: *{hora}*\n\nSi necesitas cancelar o reagendar, recuerda avisarme con al menos 24 horas de anticipación por este mismo chat 💛\n\n¡Te espero! 🤗💪`;
+
+let patients = load(KEYS.patients, []);
+let sessions = load(KEYS.sessions, []);
+let config = load(KEYS.config, { bankName:'', bankAccount:'', professionalName:'', tyc: DEFAULT_TYC, autoReminderEnabled: true, billingMsg: DEFAULT_BILLING_MSG, reminderMsg: DEFAULT_REMINDER_MSG });
+if (!config.tyc) config.tyc = DEFAULT_TYC;
+if (config.autoReminderEnabled === undefined) config.autoReminderEnabled = true;
+if (!config.billingMsg) config.billingMsg = DEFAULT_BILLING_MSG;
+if (!config.reminderMsg) config.reminderMsg = DEFAULT_REMINDER_MSG;
+
+function savePatients() { save(KEYS.patients, patients); markDataChanged(); }
+function saveSessions() { save(KEYS.sessions, sessions); markDataChanged(); }
+function saveConfig() { save(KEYS.config, config); markDataChanged(); }
+
+const SESSION_STATUSES = {
+  pending:     { label:'Pendiente',     badge:'badge-accent', color:'accent' },
+  completed:   { label:'Realizada',     badge:'badge-green',  color:'green' },
+  noshow:      { label:'No asistió',    badge:'badge-red',    color:'red' },
+  late_cancel: { label:'Canceló <24h',  badge:'badge-orange', color:'orange' },
+  cancelled:   { label:'No realizada',  badge:'badge-purple', color:'purple' }
+};
+
+// ═══════════════ HELPERS ═══════════════
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+const DAYS = ['Lu','Ma','Mi','Ju','Vi','Sa','Do'];
+const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const COLORS = ['#58A6FF','#3FB950','#D29922','#F85149','#BC8CFF','#F778BA'];
+function fmt(d) { if(!d) return ''; return new Date(d).toLocaleDateString('es-CL',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}); }
+function fmtTime(d) { if(!d) return ''; return new Date(d).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}); }
+function fmtCur(n) { return '$' + Number(n||0).toLocaleString('es-CL'); }
+function isSameDay(a,b) { return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+function getColor(name) { return COLORS[(name||'A').charCodeAt(0) % COLORS.length]; }
+function esc(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function getStatus(s) { return s.status || 'pending'; }
+function isBillable(s) { return s.billable !== undefined ? s.billable : (getStatus(s)==='pending' || getStatus(s)==='completed'); }
+function getSessionRate(s) { const p=patients.find(x=>x.id===s.patientId); const baseRate = s.rateOverride !== undefined ? s.rateOverride : (p?.rate||0); const hours = s.durationHours || 1; return baseRate * hours; }
+function getSessionBaseRate(s) { const p=patients.find(x=>x.id===s.patientId); return s.rateOverride !== undefined ? s.rateOverride : (p?.rate||0); }
+function isSameWeek(d1, d2) { const s1=new Date(d1); s1.setHours(0,0,0,0); const day1=s1.getDay()||7; s1.setDate(s1.getDate()-day1+1); const s2=new Date(d2); s2.setHours(0,0,0,0); const day2=s2.getDay()||7; s2.setDate(s2.getDate()-day2+1); return s1.getTime()===s2.getTime(); }
+
+const WA_SVG = `<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>`;
+
+// ═══════════════ NAV ═══════════════
+let currentTab = 'patients';
+let selectedDate = new Date();
+let calMonth = new Date();
+let billingMonth = new Date();
+let calView = 'month'; // 'month' | 'day' | 'week'
+
+const TABS = [
+  { id:'patients', label:'Pacientes', icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+  { id:'calendar', label:'Agenda', icon:'<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' },
+  { id:'billing', label:'Cobros', icon:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
+  { id:'reminders', label:'Avisos', icon:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>' },
+  { id:'settings', label:'Config', icon:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' },
+];
+const TITLES = { patients:'Pacientes', calendar:'Agenda', billing:'Cobros del mes', reminders:'Recordatorios', settings:'Configuración' };
+
+let toastTimer;
+function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2500); }
+function openModal(html) { document.getElementById('modalContent').innerHTML=html; document.getElementById('modalOverlay').classList.add('open'); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+function renderNav() {
+  document.getElementById('bottomNav').innerHTML = TABS.map(t => `
+    <button class="nav-item ${t.id===currentTab?'active':''}" onclick="switchTab('${t.id}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg>
+      <span>${t.label}</span>
+    </button>`).join('');
+}
+function switchTab(id) { currentTab=id; document.getElementById('headerTitle').textContent=TITLES[id]; renderNav(); renderContent(); }
+
+function renderContent() {
+  const c=document.getElementById('content'), fab=document.getElementById('fab');
+  fab.classList.add('hidden');
+  let reconnectHtml = getReconnectBarHtml();
+  switch(currentTab) {
+    case 'patients': renderPatients(c,fab); break;
+    case 'calendar': renderCalendar(c,fab); break;
+    case 'billing': renderBilling(c); break;
+    case 'reminders': renderReminders(c); break;
+    case 'settings': renderSettings(c); break;
+  }
+  // Prepend reconnect bar if needed
+  if (reconnectHtml) c.innerHTML = reconnectHtml + c.innerHTML;
+  c.scrollTop=0;
+}
+
+// ═══════════════ PATIENTS ═══════════════
+function renderPatients(c, fab) {
+  if (!patients.length) {
+    c.innerHTML = `<div class="empty"><div class="empty-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><h3>Sin pacientes</h3><p>Registra tu primer paciente para comenzar</p></div>`;
+  } else {
+    c.innerHTML = patients.map(p => {
+      const count = sessions.filter(s=>s.patientId===p.id).length;
+      const col = getColor(p.name);
+      return `<div class="patient-row" onclick="showPatientDetail('${p.id}')">
+        <div class="avatar" style="background:${col}20;color:${col}">${esc(p.name.charAt(0))}</div>
+        <div style="flex:1"><div style="font-size:15px;font-weight:500">${esc(p.name)}</div><div style="font-size:12px;color:var(--text-sec)">${fmtCur(p.rate)} / sesión · ${count} sesiones</div></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>`;
+    }).join('');
+  }
+  fab.classList.remove('hidden');
+}
+
+function onFab() { if (currentTab==='patients') openPatientForm(); else if (currentTab==='calendar') openSessionForm(); }
+
+function openPatientForm(id) {
+  const p = id ? patients.find(x=>x.id===id) : null;
+  const hasContactsAPI = 'contacts' in navigator && 'ContactsManager' in window;
+  const contactBtn = !p && hasContactsAPI ? `<button class="btn btn-outline" style="margin-bottom:16px" onclick="pickContact()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+      Importar desde contactos
+    </button>` : '';
+  openModal(`
+    <h2>${p ? 'Editar paciente' : 'Nuevo paciente'}</h2>
+    ${contactBtn}
+    <div class="input-group"><label>Nombre completo</label><input id="pName" value="${esc(p?.name||'')}" placeholder="Ej: María González"></div>
+    <div class="input-group"><label>Teléfono (con código país)</label><input id="pPhone" value="${esc(p?.phone||'')}" placeholder="Ej: +56912345678" type="tel"></div>
+    <div class="input-group"><label>Valor por sesión ($)</label><input id="pRate" value="${p?.rate||''}" placeholder="Ej: 35000" type="number" inputmode="numeric"></div>
+    <div class="input-group"><label>Notas (opcional)</label><input id="pNotes" value="${esc(p?.notes||'')}" placeholder="Observaciones..."></div>
+    <button class="btn btn-primary" onclick="savePatient('${p?.id||''}')">✓ ${p ? 'Actualizar' : 'Registrar paciente'}</button>
+  `);
+  setTimeout(()=>document.getElementById('pName').focus(),300);
+}
+
+async function pickContact() {
+  try {
+    const props = ['name', 'tel'];
+    const opts = { multiple: false };
+    const contacts = await navigator.contacts.select(props, opts);
+    if (contacts && contacts.length > 0) {
+      const c = contacts[0];
+      if (c.name && c.name.length > 0) {
+        document.getElementById('pName').value = c.name[0];
+      }
+      if (c.tel && c.tel.length > 0) {
+        let phone = c.tel[0];
+        phone = phone.replace(/[\s\-\(\)]/g, '');
+        if (!phone.startsWith('+') && phone.length > 8) phone = '+' + phone;
+        document.getElementById('pPhone').value = phone;
+      }
+      showToast('Contacto importado');
+    }
+  } catch (e) {
+    if (e.name !== 'TypeError') {
+      showToast('No se pudo acceder a los contactos');
+    }
+  }
+}
+
+function savePatient(id) {
+  const name=document.getElementById('pName').value.trim();
+  if(!name) return;
+  const data = { name, phone:document.getElementById('pPhone').value.trim(), rate:Number(document.getElementById('pRate').value)||0, notes:document.getElementById('pNotes').value.trim() };
+  if(id) { const i=patients.findIndex(p=>p.id===id); if(i>=0) patients[i]={...patients[i],...data}; }
+  else patients.push({ id:uid(), ...data, createdAt:new Date().toISOString() });
+  savePatients(); closeModal(); showToast(id?'Paciente actualizado':'Paciente registrado'); renderContent();
+}
+
+let _multiSelectMode = false;
+let _selectedSessions = new Set();
+
+function showPatientDetail(id) {
+  _multiSelectMode = false;
+  _selectedSessions.clear();
+  renderPatientDetail(id);
+}
+
+function renderPatientDetail(id) {
+  const p=patients.find(x=>x.id===id); if(!p) return;
+  const pSessions=sessions.filter(s=>s.patientId===id).sort((a,b)=>new Date(b.datetime)-new Date(a.datetime));
+  const col=getColor(p.name);
+  const tycBtn = p.phone ? `<button class="btn btn-purple btn-sm" onclick="closeModal();sendTycToPatient('${p.id}')">📋 T&C</button>` : '';
+  let html = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <div class="avatar" style="width:52px;height:52px;font-size:20px;border-radius:16px;background:${col}20;color:${col}">${esc(p.name.charAt(0))}</div>
+      <div style="flex:1"><div style="font-size:18px;font-weight:600">${esc(p.name)}</div><div style="font-size:13px;color:var(--text-sec)">${esc(p.phone||'Sin teléfono')}</div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-val">${fmtCur(p.rate)}</div><div class="stat-lbl">Por sesión</div></div>
+      <div class="stat-box"><div class="stat-val">${pSessions.length}</div><div class="stat-lbl">Sesiones</div></div>
+    </div>`;
+  if(p.notes) html += `<div style="font-size:13px;color:var(--text-sec);margin-bottom:16px;padding:10px 14px;background:var(--surface-alt);border-radius:10px">${esc(p.notes)}</div>`;
+  html += `<div class="action-row" style="margin-bottom:20px">
+      <button class="btn btn-outline btn-sm" onclick="closeModal();openPatientForm('${p.id}')">✎ Editar</button>
+      <button class="btn btn-primary btn-sm" onclick="closeModal();openSessionForm('${p.id}')">+ Agendar</button>
+      ${tycBtn}
+      <button class="btn btn-danger btn-sm" onclick="deletePatient('${p.id}')">🗑</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="sec-title" style="margin:0">Sesiones</div>
+      ${pSessions.length > 1 ? `<button class="btn btn-outline btn-sm" style="font-size:11px;padding:5px 10px" onclick="toggleMultiSelect('${p.id}')">${_multiSelectMode ? 'Cancelar' : '☑ Seleccionar'}</button>` : ''}
+    </div>`;
+
+  if (_multiSelectMode && _selectedSessions.size > 0) {
+    html += `<div class="multi-del-bar">
+      <span style="flex:1;font-size:13px;font-weight:500;color:var(--red)">${_selectedSessions.size} seleccionada${_selectedSessions.size>1?'s':''}</span>
+      <button class="btn btn-danger btn-sm" onclick="confirmDeleteSelected('${p.id}')">🗑 Eliminar</button>
+      <button class="btn btn-outline btn-sm" style="font-size:11px;padding:5px 10px" onclick="selectAllSessions('${p.id}')">Todas</button>
+    </div>`;
+  }
+
+  if(!pSessions.length) html += `<div style="font-size:13px;color:var(--text-dim);text-align:center;padding:20px">Sin sesiones</div>`;
+  else html += pSessions.map(s => {
+    const st=getStatus(s), info=SESSION_STATUSES[st], bill=isBillable(s);
+    const isSelected = _selectedSessions.has(s.id);
+    const checkSvg = isSelected ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : '';
+
+    if (_multiSelectMode) {
+      return `<div class="session-item" onclick="toggleSessionSelect('${s.id}','${p.id}')" style="cursor:pointer">
+        <div class="session-check ${isSelected?'checked':''}">${checkSvg}</div>
+        <div class="session-time">${fmtTime(s.datetime)}</div>
+        <div style="flex:1;min-width:0"><div class="session-name">${fmt(s.datetime)}</div>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap">
+            <span class="badge ${info.badge}">${info.label}</span>
+            ${(s.durationHours||1)!==1?`<span class="badge badge-accent" style="font-size:10px">${s.durationHours}h</span>`:''}
+            ${bill?'<span class="badge badge-green" style="font-size:10px">💰</span>':''}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    return `<div class="session-item" onclick="openSessionStatusModal('${s.id}','${p.id}')">
+      <div class="session-time">${fmtTime(s.datetime)}</div>
+      <div style="flex:1;min-width:0"><div class="session-name">${fmt(s.datetime)}</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap">
+          <span class="badge ${info.badge}">${info.label}</span>
+          ${(s.durationHours||1)!==1?`<span class="badge badge-accent" style="font-size:10px">${s.durationHours}h</span>`:''}
+          ${bill?`<span class="badge badge-green" style="font-size:10px">💰 ${fmtCur(getSessionRate(s))}</span>`:'<span class="badge badge-dim" style="font-size:10px">No cobrable</span>'}
+          ${s.reminderSent?'<span class="reminder-sent">✓ Recordado</span>':''}
+        </div>
+      </div>
+      <button class="del-btn" onclick="event.stopPropagation();deleteSession('${s.id}','${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+    </div>`;
+  }).join('');
+  openModal(html);
+}
+
+function toggleMultiSelect(pid) {
+  _multiSelectMode = !_multiSelectMode;
+  _selectedSessions.clear();
+  renderPatientDetail(pid);
+}
+
+function toggleSessionSelect(sid, pid) {
+  if (_selectedSessions.has(sid)) _selectedSessions.delete(sid);
+  else _selectedSessions.add(sid);
+  renderPatientDetail(pid);
+}
+
+function selectAllSessions(pid) {
+  const pSessions = sessions.filter(s => s.patientId === pid);
+  if (_selectedSessions.size === pSessions.length) _selectedSessions.clear();
+  else pSessions.forEach(s => _selectedSessions.add(s.id));
+  renderPatientDetail(pid);
+}
+
+function deleteSelectedSessions(pid) {
+  const count = _selectedSessions.size;
+  if (!count) return;
+  // Copy IDs before clearing (avoid reference issues)
+  const idsToDelete = new Set(_selectedSessions);
+  sessions = sessions.filter(s => !idsToDelete.has(s.id));
+  _selectedSessions.clear();
+  _multiSelectMode = false;
+  saveSessions();
+  showToast(`${count} sesión${count>1?'es':''} eliminada${count>1?'s':''}`);
+  // Check if patient still has sessions, if not close modal
+  const remaining = sessions.filter(s => s.patientId === pid);
+  if (remaining.length === 0) {
+    closeModal();
+    renderContent();
+  } else {
+    renderPatientDetail(pid);
+  }
+}
+
+function confirmDeleteSelected(pid) {
+  const count = _selectedSessions.size;
+  if (!count) return;
+  // Show confirmation inside the modal instead of browser confirm()
+  const currentContent = document.getElementById('modalContent').innerHTML;
+  window._preDeleteContent = currentContent;
+  window._preDeletePid = pid;
+  document.getElementById('modalContent').innerHTML = `
+    <h2>¿Eliminar sesiones?</h2>
+    <div style="text-align:center;padding:20px">
+      <div style="font-size:48px;margin-bottom:12px">🗑</div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:8px">¿Eliminar ${count} sesión${count>1?'es':''}?</div>
+      <div style="font-size:13px;color:var(--text-sec);margin-bottom:20px">Esta acción no se puede deshacer</div>
+      <div class="action-row" style="justify-content:center">
+        <button class="btn btn-danger btn-sm" onclick="deleteSelectedSessions('${pid}')">Sí, eliminar</button>
+        <button class="btn btn-outline btn-sm" onclick="renderPatientDetail('${pid}')">Cancelar</button>
+      </div>
+    </div>
+  `;
+}
+
+function deletePatient(id) { if(!confirm('¿Eliminar paciente y sesiones?')) return; patients=patients.filter(p=>p.id!==id); sessions=sessions.filter(s=>s.patientId!==id); savePatients();saveSessions();closeModal();showToast('Eliminado');renderContent(); }
+function deleteSession(sid,pid) { sessions=sessions.filter(s=>s.id!==sid); saveSessions(); showToast('Sesión eliminada'); if(pid) showPatientDetail(pid); else renderContent(); }
+
+// ═══════════════ SESSION STATUS ═══════════════
+function openSessionStatusModal(sid, pid) {
+  const s=sessions.find(x=>x.id===sid); if(!s) return;
+  const p=patients.find(x=>x.id===pid);
+  const st=getStatus(s), bill=isBillable(s);
+  const baseRate = getSessionBaseRate(s);
+  const dur = s.durationHours || 1;
+  const totalRate = baseRate * dur;
+  const hasOverride = s.rateOverride !== undefined;
+  const opts = Object.entries(SESSION_STATUSES).map(([k,v])=>{
+    const act = st===k ? `active-${v.color}` : '';
+    return `<button class="status-opt ${act}" onclick="setStatus('${sid}','${pid}','${k}')">${v.label}</button>`;
+  }).join('');
+  openModal(`
+    <h2>Estado de sesión</h2>
+    <div style="font-size:14px;color:var(--text-sec);margin-bottom:4px">${esc(p?.name||'—')}</div>
+    <div style="font-size:13px;color:var(--text-dim);margin-bottom:20px">${fmt(s.datetime)} · ${fmtTime(s.datetime)} · ${dur}h</div>
+    <div class="sec-title" style="margin-top:0">Estado</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">${opts}</div>
+    <div class="sec-title">Valor por hora</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">
+      <input type="number" inputmode="numeric" id="sessionRate" value="${baseRate}" placeholder="${p?.rate||0}" style="flex:1;padding:10px 12px;background:var(--surface-alt);border:1px solid ${hasOverride?'var(--orange)':'var(--border)'};border-radius:10px;color:var(--text);font-size:15px;font-family:inherit;outline:none" onchange="setSessionRate('${sid}','${pid}',this.value)">
+      ${hasOverride ? `<button class="btn btn-outline btn-sm" onclick="clearSessionRate('${sid}','${pid}')">Restaurar</button>` : ''}
+    </div>
+    <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px">${hasOverride ? '⚠️ Valor/hora modificado' : 'Valor/hora estándar: '+fmtCur(p?.rate||0)}</div>
+    <div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:16px">Total sesión: ${fmtCur(totalRate)} (${dur}h × ${fmtCur(baseRate)})</div>
+    <div class="sec-title">¿Cobrar esta sesión?</div>
+    <div class="billable-toggle ${bill?'on':''}" onclick="toggleBillable('${sid}','${pid}')">
+      <div class="toggle-track"><div class="toggle-knob"></div></div>
+      <div style="flex:1"><div style="font-size:14px;font-weight:500">${bill?'Sí, cobrar':'No cobrar'}</div>
+        <div style="font-size:12px;color:var(--text-sec)">${bill?'Se incluye en el cobro mensual':'NO se incluye en el cobro mensual'}</div></div>
+    </div>
+    <button class="btn btn-outline" style="margin-top:16px" onclick="closeModal();showPatientDetail('${pid}')">← Volver</button>
+  `);
+}
+
+function setSessionRate(sid, pid, val) {
+  const i=sessions.findIndex(s=>s.id===sid); if(i<0) return;
+  const p=patients.find(x=>x.id===pid);
+  const numVal = Number(val);
+  if (p && numVal === p.rate) { delete sessions[i].rateOverride; }
+  else { sessions[i].rateOverride = numVal; }
+  saveSessions(); openSessionStatusModal(sid, pid);
+}
+
+function clearSessionRate(sid, pid) {
+  const i=sessions.findIndex(s=>s.id===sid); if(i<0) return;
+  delete sessions[i].rateOverride;
+  saveSessions(); openSessionStatusModal(sid, pid);
+}
+
+function setStatus(sid,pid,status) {
+  const i=sessions.findIndex(s=>s.id===sid); if(i<0) return;
+  sessions[i].status = status;
+  if(status==='completed'||status==='pending') sessions[i].billable=true;
+  else if(status==='cancelled') sessions[i].billable=false;
+  else if((status==='noshow'||status==='late_cancel') && sessions[i].billable===undefined) sessions[i].billable=true;
+  saveSessions(); openSessionStatusModal(sid,pid);
+}
+
+function toggleBillable(sid,pid) {
+  const i=sessions.findIndex(s=>s.id===sid); if(i<0) return;
+  sessions[i].billable = !isBillable(sessions[i]);
+  saveSessions(); openSessionStatusModal(sid,pid);
+}
+
+// ═══════════════ CALENDAR ═══════════════
+function renderCalendar(c, fab) {
+  let html = renderCalViewTabs();
+
+  if (calView === 'day') {
+    html += renderDayView();
+    c.innerHTML = html;
+    if(patients.length>0) fab.classList.remove('hidden');
+    return;
+  }
+  if (calView === 'week') {
+    html += renderWeekView();
+    c.innerHTML = html;
+    if(patients.length>0) fab.classList.remove('hidden');
+    return;
+  }
+
+  // Month view (original)
+  const today=new Date(), mStart=new Date(calMonth.getFullYear(),calMonth.getMonth(),1);
+  const startDay=(mStart.getDay()+6)%7, dim=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,0).getDate();
+  const sDays=new Set(); sessions.forEach(s=>{ const d=new Date(s.datetime); if(d.getMonth()===calMonth.getMonth()&&d.getFullYear()===calMonth.getFullYear()) sDays.add(d.getDate()); });
+  let cells='';
+  for(let i=0;i<startDay;i++) cells+=`<div class="cal-day other"></div>`;
+  for(let d=1;d<=dim;d++) { const date=new Date(calMonth.getFullYear(),calMonth.getMonth(),d), isT=isSameDay(date,today), isS=isSameDay(date,selectedDate), dot=sDays.has(d)?'<div class="cal-dot"></div>':''; cells+=`<button class="cal-day ${isT?'today':''} ${isS?'selected':''}" onclick="selectDay(${d})">${d}${dot}</button>`; }
+  const dayS=sessions.filter(s=>isSameDay(new Date(s.datetime),selectedDate)).sort((a,b)=>new Date(a.datetime)-new Date(b.datetime));
+  let sHtml='';
+  if(!dayS.length) sHtml=`<div style="text-align:center;padding:20px;color:var(--text-dim);font-size:13px">Sin sesiones este día</div>`;
+  else sHtml=dayS.map(s=>{ const p=patients.find(x=>x.id===s.patientId), st=getStatus(s), info=SESSION_STATUSES[st], bill=isBillable(s);
+    return `<div class="session-item" onclick="openSessionStatusModal('${s.id}','${s.patientId}')">
+      <div class="session-time">${fmtTime(s.datetime)}</div>
+      <div style="flex:1"><div class="session-name">${esc(p?.name||'—')}</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap">
+          <span class="badge ${info.badge}" style="font-size:10px">${info.label}</span>
+          ${bill?'<span class="badge badge-green" style="font-size:10px">💰</span>':'<span class="badge badge-dim" style="font-size:10px">—</span>'}
+        </div></div>
+      <button class="del-btn" onclick="event.stopPropagation();deleteSessionCal('${s.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+    </div>`;}).join('');
+  c.innerHTML=html+`<div class="period-sel"><button onclick="changeCalMonth(-1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-sec)" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button><span>${MONTHS[calMonth.getMonth()]} ${calMonth.getFullYear()}</span><button onclick="changeCalMonth(1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-sec)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button></div>
+    <div class="cal-grid">${DAYS.map(d=>`<div class="cal-header">${d}</div>`).join('')}${cells}</div>
+    <div class="sec-title">${fmt(selectedDate)} · ${dayS.length} sesiones</div>${sHtml}`;
+  if(patients.length>0) fab.classList.remove('hidden');
+}
+function changeCalMonth(dir) { calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+dir,1); renderContent(); }
+function selectDay(d) {
+  const newDate = new Date(calMonth.getFullYear(),calMonth.getMonth(),d);
+  if (isSameDay(newDate, selectedDate)) {
+    // Second tap on same day — open session form
+    selectedDate = newDate;
+    openSessionForm();
+  } else {
+    selectedDate = newDate;
+    renderContent();
+  }
+}
+function deleteSessionCal(sid) { sessions=sessions.filter(s=>s.id!==sid); saveSessions(); showToast('Eliminada'); renderContent(); }
+function setCalView(v) { calView=v; renderContent(); }
+function changeCalDay(dir) { selectedDate = new Date(selectedDate); selectedDate.setDate(selectedDate.getDate()+dir); renderContent(); }
+function changeCalWeek(dir) { selectedDate = new Date(selectedDate); selectedDate.setDate(selectedDate.getDate()+(dir*7)); renderContent(); }
+function goToday() { selectedDate = new Date(); renderContent(); }
+
+function renderCalViewTabs() {
+  return `<div style="display:flex;gap:4px;margin-bottom:14px">
+    <button class="status-opt ${calView==='day'?'active-accent':''}" style="flex:1;padding:8px 4px" onclick="setCalView('day')">Día</button>
+    <button class="status-opt ${calView==='week'?'active-accent':''}" style="flex:1;padding:8px 4px" onclick="setCalView('week')">Semana</button>
+    <button class="status-opt ${calView==='month'?'active-accent':''}" style="flex:1;padding:8px 4px" onclick="setCalView('month')">Mes</button>
+  </div>`;
+}
+
+function renderDayView() {
+  const viewDate = selectedDate;
+  const today = new Date();
+  const isToday = isSameDay(viewDate, today);
+  const dayS = sessions.filter(s=>isSameDay(new Date(s.datetime),viewDate)).sort((a,b)=>new Date(a.datetime)-new Date(b.datetime));
+  let html = `<div class="period-sel">
+    <button onclick="changeCalDay(-1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-sec)" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span>${viewDate.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})}</span>
+    <button onclick="changeCalDay(1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-sec)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+  </div>`;
+  if (!isToday) html += `<div style="text-align:center;margin-bottom:12px"><button class="btn btn-outline btn-sm" onclick="goToday()">Ir a hoy</button></div>`;
+  if(!dayS.length) html+=`<div style="text-align:center;padding:30px;color:var(--text-dim);font-size:13px">Sin sesiones este día</div>`;
+  else html+=dayS.map(s=>renderSessionRow(s)).join('');
+  return html;
+}
+
+function renderWeekView() {
+  const today = new Date();
+  const refDate = selectedDate;
+  const startOfWeek = new Date(refDate); const dow = refDate.getDay()||7; startOfWeek.setDate(refDate.getDate()-(dow-1)); startOfWeek.setHours(0,0,0,0);
+  const endOfWeek = new Date(startOfWeek); endOfWeek.setDate(startOfWeek.getDate()+6);
+  let html = `<div class="period-sel">
+    <button onclick="changeCalWeek(-1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-sec)" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span>${startOfWeek.getDate()} – ${endOfWeek.getDate()} ${MONTHS[endOfWeek.getMonth()]}</span>
+    <button onclick="changeCalWeek(1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-sec)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+  </div>`;
+  if (!isSameWeek(refDate, today)) html += `<div style="text-align:center;margin-bottom:12px"><button class="btn btn-outline btn-sm" onclick="goToday()">Ir a semana actual</button></div>`;
+  for(let i=0;i<7;i++) {
+    const day = new Date(startOfWeek); day.setDate(startOfWeek.getDate()+i);
+    const dayS = sessions.filter(s=>isSameDay(new Date(s.datetime),day)).sort((a,b)=>new Date(a.datetime)-new Date(b.datetime));
+    const isToday = isSameDay(day, today);
+    html += `<div style="margin-bottom:12px">
+      <div style="font-size:13px;font-weight:600;color:${isToday?'var(--accent)':'var(--text-sec)'};margin-bottom:6px;display:flex;align-items:center;gap:6px">
+        ${isToday?'<div style="width:6px;height:6px;border-radius:50%;background:var(--accent)"></div>':''}
+        ${day.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'short'})}
+        <span style="font-weight:400;color:var(--text-dim)">(${dayS.length})</span>
+      </div>`;
+    if(!dayS.length) html+=`<div style="padding:8px 12px;font-size:12px;color:var(--text-dim);background:var(--surface-alt);border-radius:8px">Sin sesiones</div>`;
+    else html+=dayS.map(s=>renderSessionRow(s)).join('');
+    html+=`</div>`;
+  }
+  return html;
+}
+
+function renderSessionRow(s) {
+  const p=patients.find(x=>x.id===s.patientId), st=getStatus(s), info=SESSION_STATUSES[st], bill=isBillable(s), rate=getSessionRate(s), hasOvr=s.rateOverride!==undefined;
+  const dur = s.durationHours || 1;
+  const durLabel = dur !== 1 ? `<span class="badge badge-accent" style="font-size:10px">${dur}h</span>` : '';
+  return `<div class="session-item" onclick="openSessionStatusModal('${s.id}','${s.patientId}')">
+    <div class="session-time">${fmtTime(s.datetime)}</div>
+    <div style="flex:1"><div class="session-name">${esc(p?.name||'—')}</div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap">
+        <span class="badge ${info.badge}" style="font-size:10px">${info.label}</span>
+        ${durLabel}
+        ${bill?'<span class="badge badge-green" style="font-size:10px">💰</span>':'<span class="badge badge-dim" style="font-size:10px">—</span>'}
+        ${hasOvr?`<span class="badge badge-orange" style="font-size:10px">${fmtCur(rate)}</span>`:''}
+      </div></div>
+    <button class="del-btn" onclick="event.stopPropagation();deleteSessionCal('${s.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+  </div>`;
+}
+
+function openSessionForm(presetPatientId) {
+  if(!patients.length){showToast('Primero registra un paciente');return;}
+  window._scheduleSlots = [{ date: selectedDate.toISOString().slice(0,10), time: '10:00' }];
+  window._scheduleMode = 'single';
+  window._recurDays = new Set();
+  window._recurWeeks = 4;
+  window._recurTime = '10:00';
+  window._recurStartDate = new Date().toISOString().slice(0,10);
+  window._scheduleDuration = 1;
+  window._schedulePresetPatient = presetPatientId || '';
+  renderSessionFormModal();
+}
+
+function renderSessionFormModal() {
+  const preset = window._schedulePresetPatient;
+  const patientSelect = preset
+    ? `<div style="font-size:14px;font-weight:500;margin-bottom:16px;padding:12px 14px;background:var(--surface-alt);border-radius:10px">${esc(patients.find(p=>p.id===preset)?.name||'—')}</div><input type="hidden" id="sPatient" value="${preset}">`
+    : `<div class="input-group"><label>Paciente</label><select id="sPatient">${patients.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>`;
+  const mode = window._scheduleMode;
+
+  // Duration selector
+  const durOpts = [0.5,1,1.5,2,2.5,3].map(h => `<option value="${h}" ${window._scheduleDuration===h?'selected':''}>${h===0.5?'30 min':h===1?'1 hora':h+'  horas'}</option>`).join('');
+  const durationSelect = `<div class="input-group"><label>Duración</label><select id="sDuration" onchange="window._scheduleDuration=parseFloat(this.value)">${durOpts}</select></div>`;
+
+  let bodyHtml = '';
+
+  if (mode === 'single') {
+    const slotsHtml = window._scheduleSlots.map((slot, i) => `
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <input type="date" value="${slot.date}" onchange="updateSlot(${i},'date',this.value)" style="flex:1;padding:10px 12px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-family:inherit;outline:none">
+        <input type="time" value="${slot.time}" onchange="updateSlot(${i},'time',this.value)" style="width:100px;padding:10px 12px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-family:inherit;outline:none">
+        ${window._scheduleSlots.length > 1 ? `<button class="del-btn" onclick="removeSlot(${i})"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--red)" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
+      </div>
+    `).join('');
+
+    bodyHtml = `
+      <div class="sec-title" style="margin-top:0">Fechas y horarios</div>
+      ${slotsHtml}
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-bottom:16px" onclick="addSlot()">+ Agregar otra fecha/hora</button>
+    `;
+  } else {
+    const dayNames = ['Lu','Ma','Mi','Ju','Vi','Sa','Do'];
+    const daysHtml = dayNames.map((name, i) => {
+      const active = window._recurDays.has(i);
+      return `<button class="status-opt ${active?'active-accent':''}" style="padding:10px 4px;min-width:0" onclick="toggleRecurDay(${i})">${name}</button>`;
+    }).join('');
+
+    bodyHtml = `
+      <div class="sec-title" style="margin-top:0">Días de la semana</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:16px">${daysHtml}</div>
+      <div class="input-group"><label>Fecha de inicio</label><input type="date" id="recurStartDate" value="${window._recurStartDate}" onchange="window._recurStartDate=this.value"></div>
+      <div class="input-group"><label>Hora de las sesiones</label><input type="time" id="recurTime" value="${window._recurTime}" onchange="window._recurTime=this.value"></div>
+      <div class="input-group"><label>Repetir por (semanas)</label>
+        <select id="recurWeeks" onchange="window._recurWeeks=parseInt(this.value)">
+          ${[2,3,4,6,8,12,16,24].map(w=>`<option value="${w}" ${window._recurWeeks===w?'selected':''}>${w} semanas</option>`).join('')}
+        </select>
+      </div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:12px;text-align:center">
+        ${window._recurDays.size > 0 ? `Se crearán <strong style="color:var(--text)">${window._recurDays.size * window._recurWeeks}</strong> sesiones` : 'Selecciona al menos un día'}
+      </div>
+    `;
+  }
+
+  const totalLabel = mode==='single' ? (window._scheduleSlots.length > 1 ? window._scheduleSlots.length + ' sesiones' : 'sesión') : 'sesiones';
+
+  openModal(`
+    <h2>Agendar sesiones</h2>
+    ${patientSelect}
+    <div style="display:flex;gap:6px;margin-bottom:16px">
+      <button class="status-opt ${mode==='single'?'active-accent':''}" style="flex:1" onclick="setScheduleMode('single')">📅 Individuales</button>
+      <button class="status-opt ${mode==='recurring'?'active-accent':''}" style="flex:1" onclick="setScheduleMode('recurring')">🔄 Recurrente</button>
+    </div>
+    ${bodyHtml}
+    ${durationSelect}
+    <button class="btn btn-primary" onclick="saveScheduledSessions()">✓ Agendar ${totalLabel}</button>
+  `);
+}
+
+function setScheduleMode(mode) {
+  window._scheduleMode = mode;
+  renderSessionFormModal();
+}
+
+function addSlot() {
+  // Default next slot: same time, next available day
+  const last = window._scheduleSlots[window._scheduleSlots.length - 1];
+  const nextDate = new Date(last.date + 'T12:00:00');
+  nextDate.setDate(nextDate.getDate() + 7);
+  window._scheduleSlots.push({ date: nextDate.toISOString().slice(0,10), time: last.time });
+  renderSessionFormModal();
+}
+
+function removeSlot(i) {
+  window._scheduleSlots.splice(i, 1);
+  renderSessionFormModal();
+}
+
+function updateSlot(i, field, value) {
+  window._scheduleSlots[i][field] = value;
+}
+
+function toggleRecurDay(dayIndex) {
+  if (window._recurDays.has(dayIndex)) window._recurDays.delete(dayIndex);
+  else window._recurDays.add(dayIndex);
+  renderSessionFormModal();
+}
+
+function saveScheduledSessions() {
+  const pid = document.getElementById('sPatient').value;
+  if (!pid) return;
+  const duration = window._scheduleDuration || 1;
+
+  let count = 0;
+
+  if (window._scheduleMode === 'single') {
+    window._scheduleSlots.forEach(slot => {
+      if (!slot.date || !slot.time) return;
+      const dt = new Date(slot.date + 'T' + slot.time + ':00');
+      if (isNaN(dt.getTime())) return;
+      sessions.push({ id:uid(), patientId:pid, datetime:dt.toISOString(), status:'pending', billable:true, reminderSent:false, durationHours:duration });
+      count++;
+    });
+  } else {
+    if (window._recurDays.size === 0) { showToast('Selecciona al menos un día'); return; }
+    const time = window._recurTime || '10:00';
+    const weeks = window._recurWeeks || 4;
+    const [h, m] = time.split(':').map(Number);
+
+    // Use the selected start date
+    const startDate = new Date(window._recurStartDate + 'T12:00:00');
+    const currentDow = startDate.getDay(); // 0=Sun
+    const mondayOffset = currentDow === 0 ? -6 : 1 - currentDow;
+    const baseMonday = new Date(startDate);
+    baseMonday.setDate(startDate.getDate() + mondayOffset);
+    baseMonday.setHours(h, m, 0, 0);
+
+    const created = new Set();
+    for (let w = 0; w < weeks; w++) {
+      window._recurDays.forEach(dayIndex => {
+        const dt = new Date(baseMonday);
+        dt.setDate(baseMonday.getDate() + dayIndex + (w * 7));
+        dt.setHours(h, m, 0, 0);
+        // Skip dates before the selected start date
+        if (dt < new Date(window._recurStartDate + 'T00:00:00')) return;
+        const key = pid + '|' + dt.toISOString();
+        if (created.has(key)) return;
+        const exists = sessions.some(s => s.patientId === pid && s.datetime === dt.toISOString());
+        if (exists) return;
+        created.add(key);
+        sessions.push({ id:uid(), patientId:pid, datetime:dt.toISOString(), status:'pending', billable:true, reminderSent:false, durationHours:duration });
+        count++;
+      });
+    }
+  }
+
+  if (count === 0) { showToast('No se agendaron sesiones'); return; }
+  saveSessions();
+  closeModal();
+  showToast(`${count} sesión${count>1?'es':''} agendada${count>1?'s':''}`);
+  if (window._schedulePresetPatient) showPatientDetail(window._schedulePresetPatient);
+  else renderContent();
+}
+
+// Keep legacy single save for compatibility
+function saveSession() {
+  const pid=document.getElementById('sPatient').value, time=document.getElementById('sTime').value;
+  if(!pid||!time)return; const dt=new Date(selectedDate); const[h,m]=time.split(':'); dt.setHours(parseInt(h),parseInt(m),0,0);
+  sessions.push({id:uid(),patientId:pid,datetime:dt.toISOString(),status:'pending',billable:true,reminderSent:false,durationHours:1});
+  saveSessions();closeModal();showToast('Sesión agendada');renderContent();
+}
+
+// ═══════════════ BILLING ═══════════════
+function renderBilling(c) {
+  const ms=new Date(billingMonth.getFullYear(),billingMonth.getMonth(),1), me=new Date(billingMonth.getFullYear(),billingMonth.getMonth()+1,0,23,59,59);
+  const data=patients.map(p=>{
+    const ps=sessions.filter(s=>{const d=new Date(s.datetime);return s.patientId===p.id&&d>=ms&&d<=me;});
+    const billable=ps.filter(s=>isBillable(s)); const nb=ps.length-billable.length;
+    return {patient:p,total_count:ps.length,count:billable.length,nonBillable:nb,total:billable.reduce((sum,s)=>sum+getSessionRate(s),0)};
+  }).filter(b=>b.total_count>0).sort((a,b)=>b.total-a.total);
+  const grand=data.reduce((s,b)=>s+b.total,0), totalS=data.reduce((s,b)=>s+b.count,0);
+  let html=`<div class="period-sel"><button onclick="changeBillingMonth(-1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-sec)" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button><span>${MONTHS[billingMonth.getMonth()]} ${billingMonth.getFullYear()}</span><button onclick="changeBillingMonth(1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-sec)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button></div>
+    <div class="stat-row"><div class="stat-box"><div class="stat-val" style="color:var(--green)">${fmtCur(grand)}</div><div class="stat-lbl">Total mes</div></div><div class="stat-box"><div class="stat-val">${totalS}</div><div class="stat-lbl">Cobrables</div></div></div>`;
+  if(!data.length) html+=`<div class="empty"><div class="empty-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><h3>Sin cobros</h3><p>No hay sesiones este mes</p></div>`;
+  else {
+    html+=data.map(b=>{const col=getColor(b.patient.name),nb=b.nonBillable>0?`<div style="font-size:11px;color:var(--text-dim);margin-top:2px">${b.nonBillable} no cobrable(s)</div>`:'',
+      wa=b.patient.phone?`<button class="btn btn-whatsapp btn-sm" style="width:100%" onclick="sendBilling('${b.patient.id}')"><svg class="wa-icon" viewBox="0 0 24 24">${WA_SVG}</svg> Enviar cobro</button>`:'';
+      return `<div class="card"><div style="display:flex;align-items:center;margin-bottom:12px">
+        <div class="avatar" style="width:40px;height:40px;border-radius:12px;font-size:15px;background:${col}20;color:${col};margin-right:12px">${esc(b.patient.name.charAt(0))}</div>
+        <div style="flex:1"><div style="font-size:14px;font-weight:500">${esc(b.patient.name)}</div><div style="font-size:12px;color:var(--text-sec)">${b.count} cobrable(s) × ${fmtCur(b.patient.rate)}</div>${nb}</div>
+        <div class="billing-amount" style="color:var(--green)">${fmtCur(b.total)}</div></div>${wa}</div>`;}).join('');
+    if(data.some(b=>b.patient.phone)) html+=`<button class="btn btn-whatsapp" style="margin-top:12px" onclick="sendAllBilling()"><svg class="wa-icon" viewBox="0 0 24 24">${WA_SVG}</svg> Enviar a todos</button>`;
+  }
+  c.innerHTML=html;
+}
+function changeBillingMonth(dir) { billingMonth=new Date(billingMonth.getFullYear(),billingMonth.getMonth()+dir,1); renderContent(); }
+
+function getBillingMsg(p) {
+  const ms=new Date(billingMonth.getFullYear(),billingMonth.getMonth(),1),me=new Date(billingMonth.getFullYear(),billingMonth.getMonth()+1,0,23,59,59);
+  const bill=sessions.filter(s=>{const d=new Date(s.datetime);return s.patientId===p.id&&d>=ms&&d<=me&&isBillable(s);});
+  const total = bill.reduce((sum,s) => sum + getSessionRate(s), 0);
+  const count = bill.length;
+  let bankInfo = '';
+  if(config.bankName||config.bankAccount){
+    bankInfo = '🏦 *Datos para transferencia:*';
+    if(config.professionalName) bankInfo += `\n👤 Nombre: ${config.professionalName}`;
+    if(config.bankName) bankInfo += `\n🏛 Banco: ${config.bankName}`;
+    if(config.bankAccount) bankInfo += `\n📄 Cuenta: ${config.bankAccount}`;
+  }
+  return config.billingMsg
+    .replace(/\{nombre\}/g, p.name)
+    .replace(/\{mes\}/g, MONTHS[billingMonth.getMonth()])
+    .replace(/\{cantidad\}/g, String(count))
+    .replace(/\{valor_sesion\}/g, fmtCur(p.rate))
+    .replace(/\{total\}/g, fmtCur(total))
+    .replace(/\{datos_banco\}/g, bankInfo);
+}
+function sendBilling(pid) { const p=patients.find(x=>x.id===pid);if(!p?.phone)return;window.open(`https://wa.me/${p.phone.replace(/[^0-9+]/g,'').replace('+','')}?text=${encodeURIComponent(getBillingMsg(p))}`,'_blank'); }
+function sendAllBilling() { const ms=new Date(billingMonth.getFullYear(),billingMonth.getMonth(),1),me=new Date(billingMonth.getFullYear(),billingMonth.getMonth()+1,0,23,59,59); const ts=patients.filter(p=>{const c=sessions.filter(s=>{const d=new Date(s.datetime);return s.patientId===p.id&&d>=ms&&d<=me&&isBillable(s);}).length;return c>0&&p.phone;}); ts.forEach((p,i)=>setTimeout(()=>sendBilling(p.id),i*1200)); showToast(`Enviando a ${ts.length} pacientes...`); }
+
+// ═══════════════ REMINDERS ═══════════════
+function renderReminders(c) {
+  const now=new Date(), tomorrow=new Date(now); tomorrow.setDate(tomorrow.getDate()+1);
+  const tSess=sessions.filter(s=>isSameDay(new Date(s.datetime),tomorrow)).sort((a,b)=>new Date(a.datetime)-new Date(b.datetime));
+  const upcoming=sessions.filter(s=>new Date(s.datetime)>now).sort((a,b)=>new Date(a.datetime)-new Date(b.datetime)).slice(0,20);
+  let html='';
+
+  // T&C card
+  html+=`<div class="card" style="border-color:rgba(188,140,255,0.3);background:rgba(188,140,255,0.04)">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span style="font-size:16px">📋</span><span style="font-weight:600;font-size:14px">Términos y condiciones</span></div>
+    <div style="font-size:12px;color:var(--text-sec);margin-bottom:12px">Envía tus condiciones de servicio por WhatsApp a uno, varios o todos tus pacientes.</div>
+    <button class="btn btn-purple btn-sm" style="width:100%" onclick="openTycSendModal()">Seleccionar pacientes y enviar</button>
+  </div>`;
+
+  if(tSess.length>0) {
+    html+=`<div class="card highlight-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--whatsapp)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span style="font-weight:600;font-size:14px">Sesiones de mañana (${tSess.length})</span></div>`;
+    tSess.forEach(s=>{ const p=patients.find(x=>x.id===s.patientId), sent=s.reminderSent?`<span class="reminder-sent">✓ Enviado</span>`:'',
+      wa=p?.phone?`<button class="btn btn-whatsapp btn-sm" onclick="sendReminder('${s.id}')" style="white-space:nowrap">${s.reminderSent?'Reenviar':'Recordar'}</button>`:'';
+      html+=`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)"><div class="session-time">${fmtTime(s.datetime)}</div><div style="flex:1;font-size:14px">${esc(p?.name||'—')} ${sent}</div>${wa}</div>`;
+    });
+    html+=`<button class="btn btn-whatsapp" style="margin-top:14px" onclick="sendAllReminders()"><svg class="wa-icon" viewBox="0 0 24 24">${WA_SVG}</svg> Recordar a todos</button>`;
+    if(tSess[0]) html+=`<div class="sec-title" style="margin-top:16px">Vista previa</div><div class="msg-preview">${esc(getReminderMsg(tSess[0]))}</div>`;
+    html+=`</div>`;
+  }
+
+  html+=`<div class="sec-title">Próximas sesiones</div>`;
+  if(!upcoming.length) html+=`<div class="empty"><div class="empty-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div><h3>Sin sesiones próximas</h3><p>Agenda desde el calendario</p></div>`;
+  else html+=upcoming.map(s=>{const p=patients.find(x=>x.id===s.patientId),dt=new Date(s.datetime),isTom=isSameDay(dt,tomorrow),sent=s.reminderSent?' <span class="reminder-sent">✓</span>':'';
+    return `<div class="session-item" style="cursor:default${isTom?';border-left:3px solid var(--whatsapp)':''}">
+      <div style="text-align:center;min-width:44px"><div style="font-size:11px;color:var(--text-sec)">${dt.toLocaleDateString('es-CL',{weekday:'short'})}</div><div style="font-size:18px;font-weight:700">${dt.getDate()}</div><div style="font-size:10px;color:var(--text-dim)">${dt.toLocaleDateString('es-CL',{month:'short'})}</div></div>
+      <div style="flex:1"><div class="session-name">${esc(p?.name||'—')}${sent}</div><div class="session-detail">${fmtTime(s.datetime)}${isTom?' · Mañana':''}</div></div></div>`;}).join('');
+  c.innerHTML=html;
+}
+
+function getReminderMsg(s) { const p=patients.find(x=>x.id===s.patientId); if(!p) return ''; const dt=new Date(s.datetime); return config.reminderMsg.replace(/\{nombre\}/g, p.name).replace(/\{fecha_larga\}/g, dt.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})).replace(/\{hora\}/g, fmtTime(s.datetime)); }
+
+function sendReminder(sid) {
+  const s=sessions.find(x=>x.id===sid); if(!s) return;
+  const p=patients.find(x=>x.id===s.patientId); if(!p?.phone) return;
+  window.open(`https://wa.me/${p.phone.replace(/[^0-9+]/g,'').replace('+','')}?text=${encodeURIComponent(getReminderMsg(s))}`,'_blank');
+  s.reminderSent=true; s.reminderSentAt=new Date().toISOString();
+  saveSessions(); showToast(`Recordatorio enviado a ${p.name}`); renderContent();
+}
+
+function sendAllReminders() {
+  const tomorrow=new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+  let count=0; sessions.filter(s=>isSameDay(new Date(s.datetime),tomorrow)).forEach(s=>{
+    const p=patients.find(x=>x.id===s.patientId); if(p?.phone){setTimeout(()=>sendReminder(s.id),count*1200);count++;}
+  }); showToast(`Enviando a ${count} pacientes...`);
+}
+
+// ═══════════════ T&C ═══════════════
+let tycSelectedIds = new Set();
+
+function openTycSendModal() {
+  if(!patients.length){showToast('Primero registra un paciente');return;}
+  const pp=patients.filter(p=>p.phone);
+  if(!pp.length){showToast('Ningún paciente tiene teléfono');return;}
+  tycSelectedIds = new Set();
+  renderTycModal(pp);
+}
+
+function renderTycModal(pp) {
+  if(!pp) pp = patients.filter(p=>p.phone);
+  const count = tycSelectedIds.size;
+  const allSelected = count === pp.length;
+
+  const listHtml = pp.map(p => {
+    const sel = tycSelectedIds.has(p.id);
+    const col = getColor(p.name);
+    const checkSvg = sel ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : '';
+    return `<div class="tyc-patient-row ${sel?'selected':''}" onclick="toggleTycPatient('${p.id}')">
+      <div class="tyc-check">${checkSvg}</div>
+      <div class="avatar" style="width:36px;height:36px;border-radius:10px;font-size:14px;background:${col}20;color:${col}">${esc(p.name.charAt(0))}</div>
+      <div style="flex:1;font-size:14px">${esc(p.name)}</div>
+    </div>`;
+  }).join('');
+
+  const sendLabel = count === 0 ? 'Selecciona pacientes' : count === 1 ? `Enviar a 1 paciente` : `Enviar a ${count} pacientes`;
+  const sendDisabled = count === 0 ? 'style="opacity:0.4;pointer-events:none"' : '';
+
+  openModal(`<h2>Enviar T&C</h2>
+    <div style="font-size:13px;color:var(--text-sec);margin-bottom:12px">Selecciona a quién enviar los términos y condiciones:</div>
+    <div class="tyc-select-bar">
+      <button class="btn btn-outline btn-sm" onclick="tycSelectAll()">${allSelected?'Deseleccionar todos':'Seleccionar todos'}</button>
+    </div>
+    ${listHtml}
+    <div style="font-size:12px;color:var(--text-dim);text-align:center;margin:12px 0">${count} de ${pp.length} seleccionado${count!==1?'s':''}</div>
+    <button class="btn btn-whatsapp" ${sendDisabled} onclick="sendTycToSelected()">
+      <svg class="wa-icon" viewBox="0 0 24 24">${WA_SVG}</svg> ${sendLabel}
+    </button>
+    <div class="sec-title" style="margin-top:16px">Vista previa del mensaje</div>
+    <div class="msg-preview">${esc(config.tyc)}</div>`);
+}
+
+function toggleTycPatient(pid) {
+  if(tycSelectedIds.has(pid)) tycSelectedIds.delete(pid);
+  else tycSelectedIds.add(pid);
+  renderTycModal();
+}
+
+function tycSelectAll() {
+  const pp = patients.filter(p=>p.phone);
+  if(tycSelectedIds.size === pp.length) tycSelectedIds.clear();
+  else pp.forEach(p => tycSelectedIds.add(p.id));
+  renderTycModal();
+}
+
+function sendTycToSelected() {
+  if(!tycSelectedIds.size) return;
+  const selected = [...tycSelectedIds];
+  selected.forEach((pid,i) => setTimeout(() => sendTycToPatient(pid), i*1200));
+  closeModal();
+  showToast(`Enviando T&C a ${selected.length} paciente${selected.length>1?'s':''}...`);
+}
+
+function sendTycToPatient(pid) { const p=patients.find(x=>x.id===pid); if(!p?.phone){showToast('Sin teléfono');return;} window.open(`https://wa.me/${p.phone.replace(/[^0-9+]/g,'').replace('+','')}?text=${encodeURIComponent(config.tyc)}`,'_blank'); showToast(`T&C enviados a ${p.name}`); }
+
+// ═══════════════ SETTINGS ═══════════════
+function renderSettings(c) {
+  c.innerHTML = `
+    <div class="card"><div class="sec-title" style="margin-top:0">Datos de transferencia</div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:16px">Se incluye en los mensajes de cobro por WhatsApp.</p>
+      <div class="input-group"><label>Tu nombre</label><input id="cfgName" value="${esc(config.professionalName)}" placeholder="Ej: Dra. Carolina Muñoz"></div>
+      <div class="input-group"><label>Banco</label><input id="cfgBank" value="${esc(config.bankName)}" placeholder="Ej: Banco Estado"></div>
+      <div class="input-group"><label>Número de cuenta</label><input id="cfgAccount" value="${esc(config.bankAccount)}" placeholder="Ej: Cuenta Vista 12345678"></div>
+      <button class="btn btn-primary" onclick="saveSettings()">✓ Guardar configuración</button>
+    </div>
+
+    <div class="card"><div class="sec-title" style="margin-top:0">Mensaje de cobro</div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:8px">Personaliza el mensaje de cobro mensual.</p>
+      <div style="font-size:11px;color:var(--text-dim);background:var(--surface-alt);padding:10px 12px;border-radius:8px;margin-bottom:12px;line-height:1.6">
+        <strong>Variables disponibles:</strong><br>
+        {nombre} = nombre del paciente<br>
+        {mes} = mes del cobro<br>
+        {cantidad} = nº de sesiones<br>
+        {valor_sesion} = valor por sesión<br>
+        {total} = total a pagar<br>
+        {datos_banco} = datos bancarios
+      </div>
+      <div class="input-group"><textarea id="cfgBillingMsg" style="min-height:180px">${esc(config.billingMsg)}</textarea></div>
+      <button class="btn btn-primary" onclick="saveBillingMsg()">✓ Guardar mensaje de cobro</button>
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-top:8px" onclick="resetBillingMsg()">Restaurar original</button>
+    </div>
+
+    <div class="card"><div class="sec-title" style="margin-top:0">Mensaje de recordatorio</div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:8px">Personaliza el recordatorio de citas.</p>
+      <div style="font-size:11px;color:var(--text-dim);background:var(--surface-alt);padding:10px 12px;border-radius:8px;margin-bottom:12px;line-height:1.6">
+        <strong>Variables disponibles:</strong><br>
+        {nombre} = nombre del paciente<br>
+        {fecha_larga} = fecha completa (ej: lunes 5 de marzo)<br>
+        {hora} = hora de la sesión
+      </div>
+      <div class="input-group"><textarea id="cfgReminderMsg" style="min-height:140px">${esc(config.reminderMsg)}</textarea></div>
+      <button class="btn btn-primary" onclick="saveReminderMsg()">✓ Guardar mensaje de recordatorio</button>
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-top:8px" onclick="resetReminderMsg()">Restaurar original</button>
+    </div>
+
+    <div class="card"><div class="sec-title" style="margin-top:0">Términos y condiciones</div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:16px">Este texto se envía a los pacientes por WhatsApp.</p>
+      <div class="input-group"><label>Texto de T&C</label><textarea id="cfgTyc" style="min-height:200px">${esc(config.tyc)}</textarea></div>
+      <button class="btn btn-primary" onclick="saveTyc()">✓ Guardar T&C</button>
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-top:8px" onclick="resetTyc()">Restaurar texto original</button>
+    </div>
+
+    <div class="card">
+      <div class="sec-title" style="margin-top:0">Aviso de recordatorios al abrir</div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:14px">Al abrir la app, muestra un aviso si hay sesiones de mañana sin recordar.</p>
+      <div class="billable-toggle ${config.autoReminderEnabled?'on':''}" onclick="toggleAutoReminder()">
+        <div class="toggle-track"><div class="toggle-knob"></div></div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:500">${config.autoReminderEnabled?'Activado':'Desactivado'}</div>
+          <div style="font-size:12px;color:var(--text-sec)">${config.autoReminderEnabled?'Verás el aviso al abrir la app':'No se mostrará el aviso automático'}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="data-mgmt-card"><div class="sec-title">Respaldo de datos</div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:14px">Guarda tus datos en un archivo local en tu teléfono.</p>
+
+      ${fileHandle ? `
+      <div style="padding:12px 14px;border-radius:10px;background:rgba(63,185,80,0.06);border:1.5px solid rgba(63,185,80,0.3);margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <div style="width:32px;height:32px;border-radius:8px;background:var(--green-soft);display:flex;align-items:center;justify-content:center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:500;color:var(--green)">Respaldo activo y conectado</div>
+            <div style="font-size:12px;color:var(--text-sec)">Archivo: ${esc(fileAutosaveName)}</div>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" style="width:100%" onclick="deactivateFileAutosave()">Desactivar respaldo en archivo</button>
+      </div>
+      ` : fileAutosaveEnabled ? `
+      <div style="padding:12px 14px;border-radius:10px;background:rgba(210,153,34,0.06);border:1.5px solid rgba(210,153,34,0.3);margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <div style="width:32px;height:32px;border-radius:8px;background:var(--orange-soft);display:flex;align-items:center;justify-content:center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:500;color:var(--orange)">Respaldo desconectado</div>
+            <div style="font-size:12px;color:var(--text-sec)">Reconecta con <strong>${esc(fileAutosaveName)}</strong></div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="width:100%;margin-bottom:6px" onclick="reconnectFileAutosave()">Reconectar archivo</button>
+        <button class="btn btn-outline btn-sm" style="width:100%" onclick="deactivateFileAutosave()">Desactivar respaldo</button>
+      </div>
+      ` : `
+      <div style="padding:12px 14px;border-radius:10px;background:var(--surface-alt);border:1.5px solid var(--border);margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <div style="width:32px;height:32px;border-radius:8px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <div style="flex:1">
+            <div style="font-size:14px;font-weight:500">Respaldo automático en archivo</div>
+            <div style="font-size:12px;color:var(--text-sec)">Se sobreescribe cada 30 seg</div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="width:100%" onclick="activateFileAutosave()">Activar y elegir ubicación</button>
+        <div style="font-size:11px;color:var(--text-dim);text-align:center;margin-top:6px">Elige la ubicación una vez. Se sobreescribirá automáticamente.</div>
+      </div>
+      `}
+
+      <div class="data-mgmt-row">
+        <button class="btn btn-export btn-sm" style="flex:1" onclick="exportData()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar manual</button>
+        <button class="btn btn-import btn-sm" style="flex:1" onclick="triggerImport()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar</button>
+      </div>
+      <div class="last-save-info">Último guardado: ${getLastSaveDisplay()}</div>
+      <div style="font-size:11px;color:var(--text-dim);text-align:center;margin-top:4px">Autoguardado en navegador cada 30 seg</div>
+    </div>
+    <div class="stat-row" style="margin-top:20px"><div class="stat-box"><div class="stat-val">${patients.length}</div><div class="stat-lbl">Pacientes</div></div><div class="stat-box"><div class="stat-val">${sessions.length}</div><div class="stat-lbl">Sesiones</div></div></div>
+    <button class="btn btn-danger" style="margin-top:20px" onclick="resetAll()">🗑 Eliminar todos los datos</button>`;
+}
+function saveSettings() { config.professionalName=document.getElementById('cfgName').value.trim(); config.bankName=document.getElementById('cfgBank').value.trim(); config.bankAccount=document.getElementById('cfgAccount').value.trim(); saveConfig(); showToast('Configuración guardada'); }
+function saveTyc() { config.tyc=document.getElementById('cfgTyc').value; saveConfig(); showToast('T&C guardados'); }
+function resetTyc() { if(!confirm('¿Restaurar T&C originales?')) return; config.tyc=DEFAULT_TYC; saveConfig(); showToast('T&C restaurados'); renderContent(); }
+function toggleAutoReminder() { config.autoReminderEnabled=!config.autoReminderEnabled; saveConfig(); renderContent(); showToast(config.autoReminderEnabled?'Aviso al abrir activado':'Aviso al abrir desactivado'); }
+function saveBillingMsg() { config.billingMsg=document.getElementById('cfgBillingMsg').value; saveConfig(); showToast('Mensaje de cobro guardado'); }
+function resetBillingMsg() { if(!confirm('¿Restaurar mensaje de cobro original?')) return; config.billingMsg=DEFAULT_BILLING_MSG; saveConfig(); showToast('Mensaje restaurado'); renderContent(); }
+function saveReminderMsg() { config.reminderMsg=document.getElementById('cfgReminderMsg').value; saveConfig(); showToast('Mensaje de recordatorio guardado'); }
+function resetReminderMsg() { if(!confirm('¿Restaurar mensaje de recordatorio original?')) return; config.reminderMsg=DEFAULT_REMINDER_MSG; saveConfig(); showToast('Mensaje restaurado'); renderContent(); }
+function resetAll() { if(!confirm('¿Eliminar TODOS los datos?')) return; patients=[];sessions=[];config={bankName:'',bankAccount:'',professionalName:'',tyc:DEFAULT_TYC,autoReminderEnabled:true,billingMsg:DEFAULT_BILLING_MSG,reminderMsg:DEFAULT_REMINDER_MSG}; savePatients();saveSessions();saveConfig(); showToast('Datos eliminados'); renderContent(); }
+
+// ═══════════════ AUTOSAVE ═══════════════
+let autosaveInterval=null, lastSaveTime=load('gp_last_save',null), dataChanged=false;
+let fileHandle = null;
+let fileAutosaveEnabled = load('gp_file_autosave', false);
+let fileAutosaveName = load('gp_file_autosave_name', 'pacientes-respaldo.json');
+
+function markDataChanged() { dataChanged=true; }
+function updateAutosaveBadge(state) { const b=document.getElementById('autosaveBadge'),t=document.getElementById('autosaveText'); b.className='autosave-badge '+state; t.textContent=state==='saving'?'Guardando...':'Guardado'; }
+
+function getExportObj() {
+  return { version:2, exportedAt:new Date().toISOString(), patients, sessions, config };
+}
+
+async function performAutosave() {
+  if(!dataChanged) return;
+  updateAutosaveBadge('saving');
+  save(KEYS.patients,patients); save(KEYS.sessions,sessions); save(KEYS.config,config);
+  lastSaveTime=new Date().toISOString(); save('gp_last_save',lastSaveTime);
+  if(fileHandle) {
+    try {
+      const writable = await fileHandle.createWritable();
+      await writable.write(JSON.stringify(getExportObj(), null, 2));
+      await writable.close();
+    } catch(e) {
+      console.warn('File write failed:', e);
+      fileHandle = null;
+    }
+  }
+  dataChanged=false;
+  setTimeout(()=>updateAutosaveBadge('saved'),800);
+}
+
+function startAutosave() { if(autosaveInterval) clearInterval(autosaveInterval); autosaveInterval=setInterval(performAutosave,30000); }
+function getLastSaveDisplay() { if(!lastSaveTime) return 'Nunca'; return new Date(lastSaveTime).toLocaleDateString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
+
+function isFileConnected() { return !!fileHandle; }
+
+async function activateFileAutosave() {
+  if(!window.showSaveFilePicker) {
+    showToast('Tu navegador no soporta guardado directo. Usa Exportar manual.');
+    return;
+  }
+  try {
+    fileHandle = await window.showSaveFilePicker({
+      suggestedName: fileAutosaveName,
+      types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+    });
+    // Save the file name for reconnect reference
+    fileAutosaveName = fileHandle.name || 'pacientes-respaldo.json';
+    save('gp_file_autosave_name', fileAutosaveName);
+    // Mark as enabled
+    fileAutosaveEnabled = true;
+    save('gp_file_autosave', true);
+    // Immediate save
+    const writable = await fileHandle.createWritable();
+    await writable.write(JSON.stringify(getExportObj(), null, 2));
+    await writable.close();
+    lastSaveTime = new Date().toISOString(); save('gp_last_save', lastSaveTime);
+    showToast('Respaldo activado — se guardará automáticamente');
+    window._showReconnectBar = false;
+    renderContent();
+  } catch(e) {
+    if(e.name !== 'AbortError') showToast('No se pudo activar el respaldo');
+  }
+}
+
+async function reconnectFileAutosave() {
+  if(!window.showSaveFilePicker) {
+    showToast('Tu navegador no soporta guardado directo');
+    return;
+  }
+  try {
+    fileHandle = await window.showSaveFilePicker({
+      suggestedName: fileAutosaveName,
+      types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+    });
+    fileAutosaveName = fileHandle.name || fileAutosaveName;
+    save('gp_file_autosave_name', fileAutosaveName);
+    // Immediate save to sync
+    const writable = await fileHandle.createWritable();
+    await writable.write(JSON.stringify(getExportObj(), null, 2));
+    await writable.close();
+    lastSaveTime = new Date().toISOString(); save('gp_last_save', lastSaveTime);
+    showToast('Respaldo reconectado correctamente');
+    window._showReconnectBar = false;
+    renderContent();
+  } catch(e) {
+    if(e.name !== 'AbortError') showToast('No se pudo reconectar');
+  }
+}
+
+function deactivateFileAutosave() {
+  fileHandle = null;
+  fileAutosaveEnabled = false;
+  save('gp_file_autosave', false);
+  showToast('Respaldo en archivo desactivado');
+  renderContent();
+}
+
+// Check if we need to show reconnect prompt on startup
+function checkFileReconnect() {
+  if (!fileAutosaveEnabled || fileHandle) return; // Not needed or already connected
+  if (!window.showSaveFilePicker) return; // API not available
+
+  // Show reconnect bar at the top of content on next render
+  window._showReconnectBar = true;
+}
+
+function getReconnectBarHtml() {
+  if (!window._showReconnectBar) return '';
+  return `<div class="reconnect-bar" onclick="reconnectFileAutosave()">
+    <div class="reconnect-icon">
+      <svg class="pulse-ring" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </div>
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:600;color:var(--orange)">Respaldo desconectado</div>
+      <div style="font-size:12px;color:var(--text-sec)">Toca para reconectar con <strong>${esc(fileAutosaveName)}</strong></div>
+    </div>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+  </div>`;
+}
+
+// ═══════════════ EXPORT/IMPORT ═══════════════
+function exportData() {
+  const json = JSON.stringify(getExportObj(), null, 2);
+  const b=new Blob([json],{type:'application/json'}), u=URL.createObjectURL(b), a=document.createElement('a');
+  a.href=u; a.download='pacientes-respaldo.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u);
+  showToast('Respaldo descargado');
+}
+function triggerImport() { document.getElementById('importFileInput').click(); }
+function handleImportFile(e) { const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=function(ev){try{const d=JSON.parse(ev.target.result);if(!d.patients||!d.sessions){showToast('Archivo no válido');return;}window._pendingImportData=d;openImportModal(d);}catch{showToast('JSON no válido');}}; r.readAsText(f); e.target.value=''; }
+function openImportModal(data) { openModal(`<h2>Importar datos</h2><div class="stat-row"><div class="stat-box"><div class="stat-val">${data.patients.length}</div><div class="stat-lbl">Pacientes</div></div><div class="stat-box"><div class="stat-val">${data.sessions.length}</div><div class="stat-lbl">Sesiones</div></div></div><div style="font-size:13px;color:var(--orange);background:var(--orange-soft);padding:12px;border-radius:10px;margin-bottom:16px;border:1px solid rgba(210,153,34,0.3)">⚠️ Elige reemplazar o fusionar datos.</div><div class="data-mgmt-row"><button class="btn btn-primary btn-sm" style="flex:1" onclick="execImport('merge')">🔀 Fusionar</button><button class="btn btn-danger btn-sm" style="flex:1" onclick="execImport('replace')">♻️ Reemplazar</button></div><button class="btn btn-outline btn-sm" style="width:100%;margin-top:4px" onclick="closeModal()">Cancelar</button>`); }
+function execImport(mode) { const d=window._pendingImportData; if(!d) return; if(mode==='replace'){patients=d.patients;sessions=d.sessions;if(d.config)config={...config,...d.config};}else{const ep=new Set(patients.map(p=>p.id)),es=new Set(sessions.map(s=>s.id));d.patients.forEach(p=>{if(!ep.has(p.id))patients.push(p);});d.sessions.forEach(s=>{if(!es.has(s.id))sessions.push(s);});} save(KEYS.patients,patients);save(KEYS.sessions,sessions);save(KEYS.config,config);lastSaveTime=new Date().toISOString();save('gp_last_save',lastSaveTime); closeModal();showToast(mode==='replace'?'Reemplazados':'Fusionados');renderContent(); }
+
+// ═══════════════ AUTO-REMINDER CHECK ═══════════════
+function checkAutoReminder() {
+  if (!config.autoReminderEnabled) return;
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+  const pending = sessions.filter(s => {
+    if (!isSameDay(new Date(s.datetime), tomorrow)) return false;
+    if (s.reminderSent) return false;
+    const p = patients.find(x => x.id === s.patientId);
+    return p && p.phone;
+  }).sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
+
+  if (!pending.length) return;
+
+  // Check if we already showed this alert today
+  const todayKey = new Date().toISOString().slice(0,10);
+  const lastShown = load('gp_autoreminder_shown', '');
+  if (lastShown === todayKey) return;
+
+  // Build the alert content
+  const listHtml = pending.map(s => {
+    const p = patients.find(x => x.id === s.patientId);
+    const col = getColor(p.name);
+    return `<div class="auto-reminder-item">
+      <div class="session-time">${fmtTime(s.datetime)}</div>
+      <div class="avatar" style="width:32px;height:32px;border-radius:10px;font-size:13px;background:${col}20;color:${col}">${esc(p.name.charAt(0))}</div>
+      <div style="flex:1;font-size:13px;font-weight:500">${esc(p.name)}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('autoReminderContent').innerHTML = `
+    <div class="auto-reminder-header">
+      <div class="auto-reminder-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--whatsapp)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <div>
+        <div style="font-size:16px;font-weight:600">${pending.length} paciente${pending.length>1?'s':''} sin recordar</div>
+        <div style="font-size:13px;color:var(--text-sec)">Tienen sesión mañana</div>
+      </div>
+    </div>
+    <div class="auto-reminder-list">${listHtml}</div>
+    <button class="btn btn-whatsapp" onclick="sendPendingReminders()">
+      <svg class="wa-icon" viewBox="0 0 24 24">${WA_SVG}</svg>
+      Enviar recordatorio${pending.length>1?'s':''} ahora
+    </button>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="snoozeAutoReminder()">Más tarde</button>
+      <button class="btn btn-outline btn-sm" style="flex:1;color:var(--text-dim)" onclick="dismissAutoReminderToday()">No hoy</button>
+    </div>
+  `;
+
+  setTimeout(() => {
+    document.getElementById('autoReminderOverlay').classList.add('open');
+  }, 600);
+}
+
+function sendPendingReminders() {
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+  const pending = sessions.filter(s => {
+    if (!isSameDay(new Date(s.datetime), tomorrow)) return false;
+    if (s.reminderSent) return false;
+    const p = patients.find(x => x.id === s.patientId);
+    return p && p.phone;
+  });
+  let count = 0;
+  pending.forEach((s) => {
+    const p = patients.find(x => x.id === s.patientId);
+    if (p?.phone) {
+      setTimeout(() => sendReminder(s.id), count * 1200);
+      count++;
+    }
+  });
+  dismissAutoReminderToday();
+  showToast(`Enviando ${count} recordatorio${count>1?'s':''}...`);
+}
+
+function dismissAutoReminder() {
+  document.getElementById('autoReminderOverlay').classList.remove('open');
+}
+
+function snoozeAutoReminder() {
+  // Just close, will show again next time the app is opened today
+  dismissAutoReminder();
+}
+
+function dismissAutoReminderToday() {
+  const todayKey = new Date().toISOString().slice(0,10);
+  save('gp_autoreminder_shown', todayKey);
+  dismissAutoReminder();
+}
+
+// ═══════════════ INIT ═══════════════
+checkFileReconnect();
+renderNav(); renderContent(); startAutosave(); checkAutoReminder();
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(e=>console.warn(e)); }
+</script>
+</body>
+</html>
